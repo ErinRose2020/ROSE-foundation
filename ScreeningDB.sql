@@ -4,8 +4,14 @@ CREATE TABLE Users (
     User_ID INTEGER PRIMARY KEY,
     Full_Name TEXT NOT NULL,
     Phone_Number TEXT UNIQUE,
-    Role TEXT NOT NULL CHECK (Role IN ('participant', 'staff', 'admin')),
-    Password TEXT NOT NULL
+    Password_Hash TEXT NOT NULL
+);
+
+CREATE TABLE Staff (
+    Staff_ID INTEGER PRIMARY KEY,
+    Email TEXT NOT NULL UNIQUE,
+    Password_Hash TEXT NOT NULL,
+    Role TEXT NOT NULL CHECK (Role IN ('organiser', 'admin'))
 );
 
 CREATE TABLE Events (
