@@ -1,49 +1,69 @@
 #LOGIN PAGE To build -- hashing, password check, user lookup, login page and role guard.
 # Import following modules
-from sre_compile import isstring
-
 from pywebio.input import *
 from pywebio.output import *
 from pywebio import start_server
+from pywebio.session import local
 import base64
 import hashlib
 import secrets
+import sqlite3
 
 def main():
+    error_message = ""
+    while True:
+        clear()
 
-    put_html(f"""
-                    <div style="
-                        background-color: turquoise;
-                        padding: 30px;
-                        border-radius: 12px;
-                        text-align: center;
-                        color: #003333;
-                    ">
-                                  <h1>ROSE FOUNDATION</h1>
-                                  <p>Organizer sign in</p>
-                    </div>
-                """)
-    data = input_group("Login", [
-        input("Username", name="username",
-              placeholder="Enter username"),
+        put_html("""
+            <div style="
+                background-color: turquoise;
+                padding: 30px;
+                border-radius: 12px;
+                text-align: center;
+                color: #003333;
+            ">
+                <h1>ROSE FOUNDATION</h1>
+                <p>Organizer sign in</p>
+            </div>
+        """)
+        if error_message:
+            put_error(error_message)
 
-        input("Password", name="password",
-              type=PASSWORD,
-              placeholder="Enter password")
-    ])
+        data = input_group("Login", [
+            input("Email", name="email",
+                  placeholder="Enter Email"),
 
-    username = data["username"]
-    password = data["password"]
+            input("Password", name="password",
+                  type=PASSWORD,
+                  placeholder="Enter password")
+        ])
 
-    #TEMPORARY STANDIN
-    if username == "admin" and password == "1234":
-        put_text(f"Welcome, {username}!")
-    else:
-        put_text("Invalid username or password.")
+        email = data["email"]
+        password = data["password"]
+
+        try:
+            user = user_lookup(email)
+
+        except sqlite3.Error:
+            error_message = "Something went wrong, please try again."
+            continue
+
+        if user is None or not verify_password(password, user["Password_Hash"]):
+            error_message = "Something went wrong, please try again."
+            continue
+
+
+        # Successful login
+        local.email = email
+        local.role = user["Role"]
+
+        put_text(f"Welcome, {local.role}!")
+        break
+
+
+
 
 ALGORITHM = "pbkdf2_sha256"
-
-
 def hash_password(password, salt=None, iterations=600000):
     if salt is None:
         salt = secrets.token_hex(16)
@@ -67,6 +87,18 @@ def verify_password(password, password_hash):
         return secrets.compare_digest(password_hash, compare_hash)
     except (ValueError, TypeError):
         return False
+
+def user_lookup(email):
+
+        con = sqlite3.connect("rose.db")
+        con.execute("PRAGMA foreign_keys = ON")
+        con.row_factory = sqlite3.Row
+        row = con.execute(
+            "SELECT Password_Hash, Role FROM Staff WHERE Email = ?", (email,)
+        ).fetchone()
+        con.close()
+        return row
+
 
 if __name__ == "__main__":
     start_server(main, port=8080)
