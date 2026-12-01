@@ -11,6 +11,7 @@ import sqlite3
 
 from functools import wraps
 from pywebio.session import local, run_js
+from pywebio.session import local, run_js, hold
 
 def main():
     error_message = ""
@@ -60,7 +61,8 @@ def main():
         local.email = email
         local.role = user["Role"]
 
-        put_text(f"Welcome, {local.role}!")
+        home()
+        hold()
         break
 
 
@@ -122,6 +124,52 @@ def logout():
     local.email = None
     local.role = None
     run_js("window.location.reload()")
+
+def show_header():
+    put_html("""
+        <div style="background-color: turquoise; padding: 30px;
+                    border-radius: 12px; text-align: center; color: #003333;">
+            <h1>ROSE FOUNDATION</h1>
+            <p>Organiser sign in</p>
+        </div>
+    """)
+
+
+def home():
+    clear()
+    show_header()
+    put_success(f"Welcome, {local.email}")
+    put_text(f"Signed in as: {local.role}")
+
+    if is_allowed(local.role, ["organiser", "admin"]):
+        put_button("Dashboard", onclick=dashboard_page, color="primary")
+        put_button("Participants", onclick=participants_page, color="primary")
+    put_button("Safety information", onclick=safety_page, color="info")
+    put_button("Log out", onclick=logout, color="danger")
+
+
+@require_role("organiser", "admin")
+def dashboard_page():
+    clear()
+    show_header()
+    put_text("Dashboard goes here (F7)")
+    put_button("Back", onclick=home, color="secondary")
+
+
+@require_role("organiser", "admin")
+def participants_page():
+    clear()
+    show_header()
+    put_text("Participant data goes here (F12)")
+    put_button("Back", onclick=home, color="secondary")
+
+
+@require_role("organiser", "admin", "staff")
+def safety_page():
+    clear()
+    show_header()
+    put_text("Safety information goes here (F10)")
+    put_button("Back", onclick=home, color="secondary")
 
 
 if __name__ == "__main__":
