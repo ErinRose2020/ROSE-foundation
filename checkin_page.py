@@ -1,4 +1,4 @@
-"""F6 check-in page (Bruk). Uses Erin's role guard and page layout from auth.py."""
+
 import html
 
 from pywebio.input import input, select, actions

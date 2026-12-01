@@ -1,5 +1,3 @@
-"""F6 check-in logic. Works on the group's schema.sql as it is."""
-
 
 def normalise_phone(text):
     """Turn '012-345 6789' or '+60123456789' into '60123456789'."""
