@@ -9,6 +9,9 @@ import hashlib
 import secrets
 import sqlite3
 
+from functools import wraps
+from pywebio.session import local, run_js
+
 def main():
     error_message = ""
     while True:
@@ -98,6 +101,27 @@ def user_lookup(email):
         ).fetchone()
         con.close()
         return row
+
+def is_allowed(role, allowed_roles):
+    return role in allowed_roles
+
+
+def require_role(*allowed_roles):
+    def decorator(page_function):
+        @wraps(page_function)
+        def wrapper(*args, **kwargs):
+            if not is_allowed(local.role, allowed_roles):
+                put_error("You do not have permission to open this page.")
+                return None
+            return page_function(*args, **kwargs)
+        return wrapper
+    return decorator
+
+
+def logout():
+    local.email = None
+    local.role = None
+    run_js("window.location.reload()")
 
 
 if __name__ == "__main__":
