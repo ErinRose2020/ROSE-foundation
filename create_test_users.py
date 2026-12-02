@@ -7,6 +7,7 @@ cur = con.cursor()
 accounts = [
     ("test_organiser@example.com", "Oogaboogadoo@123", "organiser"),
     ("test_admin@example.com", "Oogaboogadoo@123", "admin"),
+    ("test_staff@example.com", "Oogaboogadoo@123", "staff"),
 ]
 
 for email, password, role in accounts:
