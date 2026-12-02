@@ -1,4 +1,4 @@
-"""F16: credits and licences for the libraries and images the app uses."""
+
 
 # (package name as in requirements.txt, what it is used for, licence)
 LIBRARIES = [

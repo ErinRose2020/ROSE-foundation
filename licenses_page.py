@@ -1,4 +1,4 @@
-"""F16 Licenses page (Bruk). Uses Erin's role guard and page layout from auth.py."""
+
 from pywebio.output import put_html, put_table, put_text, put_link
 
 from auth import require_role, page
