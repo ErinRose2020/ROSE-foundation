@@ -16,7 +16,7 @@ CHECKIN_MESSAGES = {
 }
 
 
-@require_role("organiser", "admin")
+@require_role("organiser", "admin", "staff")
 def checkin_page():
     events = get_event_summaries()
     with page("Check-in", "Check-in"):
