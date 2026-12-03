@@ -190,9 +190,11 @@ def logout():
     run_js("window.location.reload()")
 
 def sidebar(active):
+    from checkin_page import checkin_page
     entries = [
         ("Dashboard", dashboard_page, ["organiser", "admin"]),
         ("Events", events_page, ["organiser", "admin"]),
+        ("Check-in", checkin_page, ["organiser", "admin", "staff"]),
         ("Participants", participants_page, ["organiser", "admin"]),
         ("Safety information", safety_page, ["organiser", "admin", "staff"]),
     ]
