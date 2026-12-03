@@ -191,12 +191,15 @@ def logout():
 
 def sidebar(active):
     from checkin_page import checkin_page
+    from licenses_page import licenses_page
     entries = [
         ("Dashboard", dashboard_page, ["organiser", "admin"]),
         ("Events", events_page, ["organiser", "admin"]),
         ("Check-in", checkin_page, ["organiser", "admin", "staff"]),
         ("Participants", participants_page, ["organiser", "admin"]),
         ("Safety information", safety_page, ["organiser", "admin", "staff"]),
+        ("Help", help_page, ["organiser", "admin", "staff"]),
+        ("Licences", licenses_page, ["organiser", "admin", "staff"]),
     ]
     items = [
         put_html("<div class='brand'>ROSE Foundation<span>Screening events</span></div>"),
@@ -320,10 +323,69 @@ def participants_page():
         put_text("Participant data goes here (F12)")
 
 
+EMERGENCY_NUMBERS = [
+    ("Ambulance", "TO CONFIRM"),
+    ("Police", "TO CONFIRM"),
+    ("Fire and rescue", "TO CONFIRM"),
+    ("Venue safety lead", "TO CONFIRM"),
+]
+
+EVACUATION_STEPS = [
+    "Stay calm and tell everyone to leave by the nearest marked exit.",
+    "Do not use lifts. Help anyone who needs assistance.",
+    "Take the participant list and go to the assembly point.",
+    "Count everyone at the assembly point and tell the safety lead if anyone is missing.",
+    "Do not go back inside until the safety lead says it is safe.",
+]
+
+CROWD_NOTES = [
+    "Keep entrances and exits clear at all times.",
+    "Admit people only up to the event capacity shown on the dashboard.",
+    "Keep a quiet area for anyone who feels unwell or anxious.",
+    "Tell the safety lead if the queue becomes crowded.",
+]
+
+ORGANISER_CONTACT = {"Name": "", "Phone": "", "Email": ""}
+
+
+def html_list(items, ordered=False):
+    tag = "ol" if ordered else "ul"
+    inner = "".join(f"<li>{html.escape(item)}</li>" for item in items)
+    return f"<{tag} style='margin:8px 0 0 18px;'>{inner}</{tag}>"
+
+
+def info_card(title, body_html):
+    return f"<div class='event'><h3>{html.escape(title)}</h3>{body_html}</div>"
+
+
 @require_role("organiser", "admin", "staff")
 def safety_page():
+    numbers = "".join(
+        f"<div class='numbers'><span><b>{html.escape(name)}</b></span>"
+        f"<span>{html.escape(value)}</span></div>"
+        for name, value in EMERGENCY_NUMBERS)
     with page("Safety information", "Safety information"):
-        put_text("Safety information goes here (F10)")
+        put_html("<div class='subtle'>Draft: replace with the venue's own plan and check "
+                 "the numbers against the official source.</div>")
+        put_html(info_card("Emergency numbers", numbers))
+        put_html(info_card("If there is a fire or evacuation", html_list(EVACUATION_STEPS, True)))
+        put_html(info_card("Crowd management", html_list(CROWD_NOTES)))
+
+
+@require_role("organiser", "admin", "staff")
+def help_page():
+    details = {label: value for label, value in ORGANISER_CONTACT.items() if value}
+    with page("Help", "Help"):
+        if not details:
+            put_info("No organiser contact details have been saved yet.")
+        else:
+            rows = "".join(
+                f"<div class='numbers'><span><b>{html.escape(label)}</b></span>"
+                f"<span>{html.escape(value)}</span></div>"
+                for label, value in details.items())
+            put_html(info_card("Contact the organiser", rows))
+        put_html("<div class='subtle'>In an emergency, use the numbers on the "
+                 "Safety information page.</div>")
 
 if __name__ == "__main__":
     start_server(main, port=8080)
