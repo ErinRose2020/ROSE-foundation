@@ -11,7 +11,7 @@ CREATE TABLE Staff (
     Staff_ID INTEGER PRIMARY KEY,
     Email TEXT NOT NULL UNIQUE,
     Password_Hash TEXT NOT NULL,
-    Role TEXT NOT NULL CHECK (Role IN ('organiser', 'admin'))
+    Role TEXT NOT NULL CHECK (Role IN ('organiser', 'admin', 'staff'))
 );
 
 CREATE TABLE Events (
