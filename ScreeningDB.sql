@@ -11,7 +11,7 @@ CREATE TABLE Staff (
     Staff_ID INTEGER PRIMARY KEY,
     Email TEXT NOT NULL UNIQUE,
     Password_Hash TEXT NOT NULL,
-    Role TEXT NOT NULL CHECK (Role IN ('organiser', 'admin'))
+    Role TEXT NOT NULL CHECK (Role IN ('organiser', 'admin', 'staff'))
 );
 
 CREATE TABLE Events (
@@ -27,7 +27,10 @@ CREATE TABLE Registrations (
     Event_ID INTEGER NOT NULL,
     User_ID INTEGER NOT NULL,
     Status TEXT NOT NULL DEFAULT 'registered',
+    Age_Range TEXT,
     Screened_Before INTEGER CHECK (Screened_Before IN (0, 1)),
+    Consent_Given INTEGER NOT NULL DEFAULT 0 CHECK (Consent_Given IN (0, 1)),
+    Consent_At TEXT,
     Assisted TEXT,
     Created_At TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (Event_ID, User_ID),

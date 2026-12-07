@@ -1,5 +1,6 @@
 import datetime
 import string
+from checkin import normalise_phone
 
 COMMON_PASSWORDS = {"password", "password123", "passwordpassword", "qwertyuiop123",
                     "123456789012345", "welcome1234567", "letmein1234567"}
@@ -67,3 +68,57 @@ def validate_event(title, event_date, location, capacity, registered=0, today=No
     except (TypeError, ValueError):
         problems.append("Capacity must be a whole number.")
     return problems
+
+AGE_RANGES = ["Under 25", "25-29", "30-39", "40-49", "50-59", "60+"]
+PHONE_CHARACTERS = set("0123456789 -+()")
+
+def validate_registration(name, phone, age_range, screened_before, consent):
+    """Return a list of problems. An empty list means the registration is valid"""
+    problems = []
+    if not (name or "").strip():
+        problems.append("Please enter your name")
+
+    phone = str(phone or "")
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if not digits:
+        problems.append("Please enter your phone number")
+    elif any(ch not in PHONE_CHARACTERS for ch in phone):
+        problems.append("Your phone number can only use numbers, spaces, + and -")
+    elif not 9 <= len(digits) <= 12:
+        problems.append("That phone number looks too short or two long. Please check it")
+
+    if age_range not in AGE_RANGES:
+        problems.append("Please choose your age group")
+    if screened_before not in (0, 1):
+        problems.append("Please say if you have been screened before")
+    if not consent:
+        problems.append("Please tick the box to agree before you register")
+    return problems
+
+def spaces_message(registered, capacity):
+    """Plain language spaces left for participants"""
+    left = max(capacity - registered, 0)
+    if left == 0:
+        return "Full"
+    if left == 1:
+        return "1 space left"
+    return f"{left} spaces left"
+
+def upcoming_events(events, today=None):
+    """Events happening tosay or later, closest first"""
+    if today is None:
+        today = datetime.date.today()
+    cutoff = today.isoformat()
+    upcoming = [e for e in events if e["event_date"] >= cutoff]
+    return sorted(upcoming, key=lambda e: e["event_date"])
+
+REGISTRATION_MESSAGES = {
+    "ALREADY_REGISTERED": "This phone number is already registered for this event. "
+                          "You do not need to register again.",
+    "EVENT_FULL": "Sorry, this event is now full. Please choose another event.",
+    "NO_CONSENT": "Please agree to the use of your information before you register.",
+    "EVENT_NOT_FOUND": "Sorry, we could not find that event.",
+}
+
+def registration_message(status):
+    return REGISTRATION_MESSAGES.get(status, "Something went wring. Please try again")
