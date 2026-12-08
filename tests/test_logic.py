@@ -88,3 +88,9 @@ def test_missing_special_character_is_rejected():
 
 def test_common_password_is_rejected():
     assert check_password_rules("passwordpassword") != []
+
+def test_bad_start_time_is_rejected():
+    assert event(start_time="25:99") != []
+
+def test_long_description_is_rejected():
+    assert event(description="x" * 501) != []

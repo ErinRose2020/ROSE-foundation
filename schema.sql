@@ -45,3 +45,11 @@ CREATE TABLE CheckIns (
     FOREIGN KEY (Registrations_ID) REFERENCES Registrations(Registrations_ID),
     FOREIGN KEY (Event_ID) REFERENCES Events(Event_ID)
 );
+
+CREATE TABLE EventDetails (
+    Event_ID INTEGER PRIMARY KEY,
+    Start_Time TEXT,
+    Description TEXT,
+    Image_Data TEXT,
+    FOREIGN KEY (Event_ID) REFERENCES Events(Event_ID)
+);

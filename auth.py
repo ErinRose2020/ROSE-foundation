@@ -277,48 +277,6 @@ def dashboard_page():
             put_html(event_card(row))
 
 
-@require_role("organiser", "admin")
-def events_page():
-    rows = get_event_summaries()
-    with page("Events", "Events"):
-        put_button("Add event", onclick=event_form_page, color="primary")
-        table = [["Title", "Date", "Location", "Capacity", "Registered", ""]]
-        for row in rows:
-            table.append([put_text(row["title"]), put_text(row["event_date"]),
-                          put_text(row["location"]), row["capacity"], row["registered"],
-                          put_button("Edit", onclick=partial(event_form_page, row), small=True)])
-        put_table(table)
-
-
-@require_role("organiser", "admin")
-def event_form_page(event=None):
-    registered = get_registered_count(event["event_id"]) if event else 0
-    problems = []
-    while True:
-        with page("Edit event" if event else "Add event", "Edit event"):
-            for problem in problems:
-                put_error(problem)
-        data = input_group("Event details", [
-            input("Title", name="title", value=event["title"] if event else ""),
-            input("Date", name="date", type=DATE, value=event["event_date"] if event else ""),
-            input("Location", name="location", value=event["location"] if event else ""),
-            input("Capacity", name="capacity", type=NUMBER,
-                  value=event["capacity"] if event else None),
-        ], cancelable=True)
-        if data is None:
-            return events_page()
-        problems = validate_event(data["title"], data["date"], data["location"],
-                                  data["capacity"], registered)
-        if problems:
-            continue
-        if event:
-            update_event(event["event_id"], data["title"], data["date"],
-                         data["location"], data["capacity"])
-        else:
-            add_event(data["title"], data["date"], data["location"], data["capacity"])
-        toast("Event saved", color="success")
-        return events_page()
-
 
 @require_role("organiser", "admin")
 def participants_page():
@@ -469,6 +427,124 @@ def messages_page(event_id=None, kind="Reminder"):
                           put_link("Open WhatsApp", whatsapp_link(r["phone"], text),
                                    new_window=True)])
         put_table(table)
+
+ALLOWED_IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
+
+
+def image_block(row, height=190):
+    image = row["image_data"]
+    if image and image.startswith("data:image/"):
+        return put_html(f"<div style='height:{height}px;'><img src='{image}' "
+                        "style='width:100%;height:100%;object-fit:cover;display:block;'></div>")
+    initial = html.escape((row["title"] or "?")[:1].upper())
+    return put_html(
+        f"<div style='height:{height}px;display:flex;align-items:center;"
+        f"justify-content:center;background:linear-gradient(135deg,{TEAL},{DARK_TEAL});"
+        f"color:white;font-size:3.4rem;font-weight:700;'>{initial}</div>")
+
+
+def event_details_html(row):
+    figures = dashboard_figures(row["registered"], row["capacity"], row["checked_in"])
+    colour = BAND_COLOURS[figures["colour"]]
+    text = "#333" if figures["colour"] == "yellow" else "white"
+    when = row["event_date"] + (f" at {row['start_time']}" if row["start_time"] else "")
+    summary = row["description"] or "No description yet."
+    if len(summary) > 160:
+        summary = summary[:157] + "..."
+    width = min(figures["percent"], 100)
+    return f"""
+      <div style='padding:18px 22px 4px 22px;'>
+        <span class='pill' style='background:{colour};color:{text};'>{html.escape(figures['label'])}</span>
+        <h3 style='margin:0;font-size:1.2rem;'>{html.escape(row['title'])}</h3>
+        <div class='meta'>{html.escape(when)} &middot; {html.escape(row['location'])}</div>
+        <p style='margin:6px 0 12px;color:#32575b;'>{html.escape(summary)}</p>
+        <div class='bar'><div style='width:{width}%;background:{colour};'></div></div>
+        <div class='numbers'>
+          <span><b>{row['registered']}</b> of {row['capacity']} registered</span>
+          <span><b>{figures['spaces_left']}</b> spaces left</span>
+        </div>
+      </div>"""
+
+
+@require_role("organiser", "admin")
+def events_page():
+    rows = get_event_summaries()
+    with page("Events", "Events"):
+        put_html(f"<div class='subtle'>{len(rows)} events. Add, edit and give each one a picture.</div>")
+        put_button("+ Add event", onclick=event_form_page, color="primary")
+        if not rows:
+            put_text("No events yet.")
+        for row in rows:
+            put_row([
+                image_block(row),
+                put_column([
+                    put_html(event_details_html(row)),
+                    put_button("Edit event", onclick=partial(event_form_page, row),
+                               small=True, color="primary"),
+                ]).style("padding:0 0 16px 22px;"),
+            ], size="260px 1fr").style(
+                "background:white;border-radius:14px;overflow:hidden;"
+                "box-shadow:0 2px 8px rgba(0,0,0,.06);margin:16px 0;")
+
+
+@require_role("organiser", "admin")
+def event_form_page(event=None):
+    registered = get_registered_count(event["event_id"]) if event else 0
+    base = {
+        "title": event["title"] if event else "",
+        "date": event["event_date"] if event else "",
+        "start_time": (event["start_time"] or "") if event else "",
+        "location": event["location"] if event else "",
+        "capacity": event["capacity"] if event else None,
+        "description": (event["description"] or "") if event else "",
+    }
+    problems = []
+    while True:
+        with page("Edit event" if event else "Add event", "Events"):
+            for problem in problems:
+                put_error(problem)
+            if event and event["image_data"] and event["image_data"].startswith("data:image/"):
+                put_html("<div style='max-width:360px;border-radius:12px;overflow:hidden;'>"
+                         f"<img src='{event['image_data']}' style='width:100%;display:block;'></div>"
+                         "<div class='subtle'>Current picture. Choose a new file to replace it.</div>")
+        data = input_group("Event details", [
+            input("Title", name="title", value=base["title"]),
+            input("Date", name="date", type=DATE, value=base["date"]),
+            input("Start time", name="start_time", type=TIME, value=base["start_time"]),
+            input("Location", name="location", value=base["location"]),
+            input("Capacity", name="capacity", type=NUMBER, value=base["capacity"]),
+            textarea("Short description (what happens, who it is for)", name="description",
+                     rows=4, value=base["description"]),
+            file_upload("Event picture (optional, PNG or JPEG, max 1 MB)", name="picture",
+                        accept="image/*", max_size="1M", required=False),
+        ], cancelable=True)
+        if data is None:
+            return events_page()
+        base.update({"title": data["title"], "date": data["date"],
+                     "start_time": data["start_time"], "location": data["location"],
+                     "capacity": data["capacity"], "description": data["description"]})
+        problems = validate_event(data["title"], data["date"], data["location"],
+                                  data["capacity"], registered,
+                                  start_time=data["start_time"],
+                                  description=data["description"])
+        image_data = None
+        picture = data["picture"]
+        if picture:
+            if picture["mime_type"] not in ALLOWED_IMAGE_TYPES:
+                problems.append("The picture must be a PNG, JPEG, WEBP or GIF file.")
+            else:
+                image_data = (f"data:{picture['mime_type']};base64,"
+                              + base64.b64encode(picture["content"]).decode("ascii"))
+        if problems:
+            continue
+        if event:
+            update_event(event["event_id"], data["title"], data["date"], data["location"],
+                         data["capacity"], data["start_time"], data["description"], image_data)
+        else:
+            add_event(data["title"], data["date"], data["location"], data["capacity"],
+                      data["start_time"], data["description"], image_data)
+        toast("Event saved", color="success")
+        return events_page()
 
 if __name__ == "__main__":
     start_server(main, port=8080)

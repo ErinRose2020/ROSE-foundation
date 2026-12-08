@@ -44,7 +44,8 @@ def dashboard_figures(registered, capacity, checked_in):
             "label": label, "checked_in": checked_in}
 
 
-def validate_event(title, event_date, location, capacity, registered=0, today=None):
+def validate_event(title, event_date, location, capacity, registered=0, today=None,
+                   start_time=None, description=None):
     """Return a list of problems. An empty list means the event is valid."""
     if today is None:
         today = datetime.date.today()
@@ -67,6 +68,13 @@ def validate_event(title, event_date, location, capacity, registered=0, today=No
             problems.append(f"Capacity cannot be below the {registered} already registered.")
     except (TypeError, ValueError):
         problems.append("Capacity must be a whole number.")
+    if start_time:
+        try:
+            datetime.datetime.strptime(start_time, "%H:%M")
+        except ValueError:
+            problems.append("Start time must look like 14:30.")
+    if description and len(description) > 500:
+        problems.append("The description must be 500 characters or fewer.")
     return problems
 
 AGE_RANGES = ["Under 25", "25-29", "30-39", "40-49", "50-59", "60+"]
