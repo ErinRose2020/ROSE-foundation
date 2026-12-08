@@ -15,7 +15,8 @@ import sqlite3
 import html
 
 from logic import dashboard_figures, validate_event
-from data import get_event_summaries, get_registered_count, add_event, update_event, count_staff
+from data import get_event_summaries, get_registered_count, add_event, update_event, count_staff, get_event_registrations
+from urllib.parse import quote
 
 
 
@@ -197,6 +198,8 @@ def sidebar(active):
         ("Events", events_page, ["organiser", "admin"]),
         ("Check-in", checkin_page, ["organiser", "admin", "staff"]),
         ("Participants", participants_page, ["organiser", "admin"]),
+        ("Analytics", analytics_page, ["organiser", "admin"]),
+        ("Messages", messages_page, ["organiser", "admin"]),
         ("Safety information", safety_page, ["organiser", "admin", "staff"]),
         ("Help", help_page, ["organiser", "admin", "staff"]),
         ("Licences", licenses_page, ["organiser", "admin", "staff"]),
@@ -324,10 +327,9 @@ def participants_page():
 
 
 EMERGENCY_NUMBERS = [
-    ("Ambulance", "TO CONFIRM"),
-    ("Police", "TO CONFIRM"),
-    ("Fire and rescue", "TO CONFIRM"),
-    ("Venue safety lead", "TO CONFIRM"),
+    ("Ambulance and police", "999 (or 112 from a mobile phone)"),
+    ("Fire and rescue (Bomba)", "994"),
+    ("Venue safety lead (demo)", "012-000 0001"),
 ]
 
 EVACUATION_STEPS = [
@@ -345,7 +347,11 @@ CROWD_NOTES = [
     "Tell the safety lead if the queue becomes crowded.",
 ]
 
-ORGANISER_CONTACT = {"Name": "", "Phone": "", "Email": ""}
+ORGANISER_CONTACT = {
+    "Name": "Demo Organiser",
+    "Phone": "012-000 0000",
+    "Email": "demo.organiser@example.com",
+}
 
 
 def html_list(items, ordered=False):
@@ -386,6 +392,83 @@ def help_page():
             put_html(info_card("Contact the organiser", rows))
         put_html("<div class='subtle'>In an emergency, use the numbers on the "
                  "Safety information page.</div>")
+
+SAMPLE_AGE_COUNTS = [("Under 25", 6), ("25-29", 9), ("30-39", 14),
+                     ("40-49", 8), ("50-59", 5), ("60+", 2)]
+SAMPLE_SCREENED = [("Screened before", 18), ("Not screened before", 26)]
+
+MESSAGE_TEMPLATES = {
+    "Reminder": "Hello, this is the ROSE Foundation. Your appointment is on {date} at {place}. "
+                "Your registration number is {reg}. Please bring it with you.",
+    "Event changed": "Hello, this is the ROSE Foundation. The details of your appointment have "
+                     "changed. It is now on {date} at {place}. Your registration number is {reg}.",
+    "Event cancelled": "Hello, this is the ROSE Foundation. We are sorry, but your appointment "
+                       "on {date} has been cancelled. We will contact you about a new date.",
+}
+
+
+def demo_card(title, body_html):
+    return f"<div class='event'><h3>{html.escape(title)}</h3>{body_html}</div>"
+
+
+def bar_rows(rows, colour):
+    biggest = max(count for _, count in rows) or 1
+    return "".join(
+        f"<div style='display:flex;align-items:center;gap:10px;margin:8px 0;'>"
+        f"<div style='width:170px;'>{html.escape(label)}</div>"
+        f"<div class='bar' style='flex:1;'><div style='width:{count * 100 / biggest}%;"
+        f"background:{colour};'></div></div><div style='width:32px;'>{count}</div></div>"
+        for label, count in rows)
+
+
+@require_role("organiser", "admin")
+def analytics_page():
+    with page("Analytics", "Analytics"):
+        put_html("<div class='subtle'><b>Demo mockup:</b> sample data, not read from the "
+                 "database. Real analytics (F13) is not built yet.</div>")
+        put_html(demo_card("Sign-ups by age group (sample)", bar_rows(SAMPLE_AGE_COUNTS, TEAL)))
+        put_html(demo_card("Screened before? (sample)", bar_rows(SAMPLE_SCREENED, DARK_TEAL)))
+        put_html(demo_card("Outreach suggestion (example text)",
+                           "<p>Most sign-ups are aged 30-39. Ask local leaders to focus on "
+                           "reaching women under 25 and over 50.</p>"))
+
+
+def whatsapp_link(phone, text):
+    digits = "".join(ch for ch in str(phone) if ch.isdigit())
+    return f"https://wa.me/{digits}?text={quote(text)}"
+
+
+@require_role("organiser", "admin")
+def messages_page(event_id=None, kind="Reminder"):
+    events = get_event_summaries()
+    with page("Messages", "Messages"):
+        put_html("<div class='subtle'>Each button opens WhatsApp with the message already "
+                 "written. Staff press send. Nothing is sent automatically, and messages "
+                 "never contain health information.</div>")
+        for e in events:
+            put_button(f"{e['title']} ({e['event_date']})",
+                       onclick=partial(messages_page, e["event_id"], kind),
+                       color="primary" if e["event_id"] == event_id else "light")
+        event = next((e for e in events if e["event_id"] == event_id), None)
+        if event is None:
+            put_text("Choose an event to see who can be messaged.")
+            return
+        put_html("<div style='margin-top:14px;'><b>Message type</b></div>")
+        for name in MESSAGE_TEMPLATES:
+            put_button(name, onclick=partial(messages_page, event_id, name),
+                       color="primary" if name == kind else "light", small=True)
+        rows = get_event_registrations(event_id)
+        if not rows:
+            put_text("Nobody is registered for this event yet.")
+            return
+        table = [["Name", "Phone ends", "Registration no.", ""]]
+        for r in rows:
+            text = MESSAGE_TEMPLATES[kind].format(date=event["event_date"],
+                                                  place=event["location"], reg=r["reg_id"])
+            table.append([put_text(r["name"]), str(r["phone"])[-4:], r["reg_id"],
+                          put_link("Open WhatsApp", whatsapp_link(r["phone"], text),
+                                   new_window=True)])
+        put_table(table)
 
 if __name__ == "__main__":
     start_server(main, port=8080)

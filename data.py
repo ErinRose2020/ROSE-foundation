@@ -58,3 +58,13 @@ def count_staff():
     count = con.execute("SELECT COUNT(*) FROM Staff").fetchone()[0]
     con.close()
     return count
+
+def get_event_registrations(event_id):
+    con = _connect()
+    rows = con.execute("""
+        SELECT r.Registrations_ID AS reg_id, u.Full_Name AS name, u.Phone_Number AS phone
+        FROM Registrations r JOIN Users u ON u.User_ID = r.User_ID
+        WHERE r.Event_ID = ? AND r.Status = 'registered'
+        ORDER BY u.Full_Name""", (event_id,)).fetchall()
+    con.close()
+    return rows

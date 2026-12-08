@@ -106,7 +106,7 @@ def registration_page(event_id):
 
     con = _connect()
     try:
-        status, reg_id = register_participant(con, event_id, data["name"], data["phone"], data["age_range"], data["screened_before", consent])
+        status, reg_id = register_participant(con, event_id, data["name"], data["phone"], data["age_range"], data["screened_before"], consent)
     finally:
         con.close()
     if status == "REGISTERED":
