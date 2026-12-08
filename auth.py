@@ -46,7 +46,7 @@ body.app .container { padding:32px 40px 40px 290px !important; }
 .who { color:rgba(255,255,255,.85); font-size:.82rem; padding:12px 0 18px;
        border-bottom:1px solid rgba(255,255,255,.25); margin-bottom:14px; word-break:break-all; }
 .btn-link { color:white !important; text-decoration:none !important; display:block;
-            width:100%; text-align:left; padding:10px 14px; border-radius:8px; font-size:1rem; }
+            width:100%; text-align:left; padding:7px 14px; border-radius:8px; font-size:.97rem; }
 .btn-link:hover { background:rgba(255,255,255,.14); }
 .btn-primary { background-color:__TEAL__; border-color:__TEAL__; }
 .btn-primary:hover { background-color:__DARK__; border-color:__DARK__; }
@@ -213,9 +213,8 @@ def sidebar(active):
         if is_allowed(local.role, roles):
             button = put_button(label, onclick=target, link_style=True)
             items.append(button.style(ACTIVE_STYLE) if label == active else button)
+    items.append(put_button("Log Out", onclick=logout, color="light").style("margin-top:14px;"))
     put_column(items).style(SIDEBAR_STYLE)
-    put_button("Log Out", onclick=logout, color="light").style(
-        "position:fixed;bottom:24px;left:24px;z-index:11;")
 
 
 @contextmanager
@@ -396,36 +395,78 @@ def whatsapp_link(phone, text):
     return f"https://wa.me/{digits}?text={quote(text)}"
 
 
+def initials(name):
+    parts = [p for p in (name or "").split() if p]
+    return "".join(p[0].upper() for p in parts[:2]) or "?"
+
+
+def avatar(name):
+    return (f"<span style='display:inline-flex;align-items:center;justify-content:center;"
+            f"width:34px;height:34px;border-radius:50%;background:{TEAL};color:white;"
+            f"font-weight:700;font-size:.85rem;margin-right:10px;'>"
+            f"{html.escape(initials(name))}</span>")
+
+
+def wa_button(url):
+    safe = html.escape(url, quote=True)
+    return (f"<a href='{safe}' target='_blank' rel='noopener noreferrer' "
+            "style='background:#25D366;color:white;padding:6px 16px;border-radius:999px;"
+            "text-decoration:none;font-weight:600;font-size:.9rem;'>Open WhatsApp</a>")
+
+
+def step_label(text):
+    return f"<div style='margin:22px 0 8px;font-weight:700;color:{DARK_TEAL};'>{html.escape(text)}</div>"
+
+
 @require_role("organiser", "admin")
 def messages_page(event_id=None, kind="Reminder"):
     events = get_event_summaries()
+    if event_id is None and events:
+        event_id = events[0]["event_id"]
+    event = next((e for e in events if e["event_id"] == event_id), None)
     with page("Messages", "Messages"):
-        put_html("<div class='subtle'>Each button opens WhatsApp with the message already "
-                 "written. Staff press send. Nothing is sent automatically, and messages "
-                 "never contain health information.</div>")
-        for e in events:
-            put_button(f"{e['title']} ({e['event_date']})",
-                       onclick=partial(messages_page, e["event_id"], kind),
-                       color="primary" if e["event_id"] == event_id else "light")
-        event = next((e for e in events if e["event_id"] == event_id), None)
+        put_html("<div class='subtle'>Send reminders and updates by WhatsApp. Each button opens "
+                 "a chat with the message already written, and staff press send. Nothing is sent "
+                 "automatically, and messages never include health information.</div>")
         if event is None:
-            put_text("Choose an event to see who can be messaged.")
+            put_text("No events yet.")
             return
-        put_html("<div style='margin-top:14px;'><b>Message type</b></div>")
-        for name in MESSAGE_TEMPLATES:
-            put_button(name, onclick=partial(messages_page, event_id, name),
-                       color="primary" if name == kind else "light", small=True)
+        put_html(step_label("1. Choose an event"))
+        put_buttons([{"label": f"{e['title']} - {e['event_date']}", "value": e["event_id"],
+                      "color": "primary" if e["event_id"] == event_id else "light"}
+                     for e in events],
+                    onclick=lambda value: messages_page(value, kind))
+        put_html(step_label("2. Choose a message"))
+        put_buttons([{"label": name, "value": name,
+                      "color": "primary" if name == kind else "light"}
+                     for name in MESSAGE_TEMPLATES],
+                    onclick=lambda value: messages_page(event_id, value))
+
         rows = get_event_registrations(event_id)
+        sample = MESSAGE_TEMPLATES[kind].format(
+            date=event["event_date"], place=event["location"],
+            reg=rows[0]["reg_id"] if rows else "123")
+        put_html(step_label("3. Preview"))
+        put_html(f"<div style='max-width:520px;background:#dcf8c6;border-radius:14px 14px 14px 2px;"
+                 f"padding:14px 18px;box-shadow:0 1px 4px rgba(0,0,0,.12);color:#1f3a3d;'>"
+                 f"{html.escape(sample)}</div>")
+
         if not rows:
-            put_text("Nobody is registered for this event yet.")
+            put_html(step_label("4. Send"))
+            put_html("<div class='event'>Nobody is registered for this event yet.</div>")
             return
-        table = [["Name", "Phone ends", "Registration no.", ""]]
+        put_html(step_label(f"4. Send to {len(rows)} registered people"))
+        table = [["Name", "Phone", "Registration no.", ""]]
         for r in rows:
             text = MESSAGE_TEMPLATES[kind].format(date=event["event_date"],
                                                   place=event["location"], reg=r["reg_id"])
-            table.append([put_text(r["name"]), str(r["phone"])[-4:], r["reg_id"],
-                          put_link("Open WhatsApp", whatsapp_link(r["phone"], text),
-                                   new_window=True)])
+            table.append([
+                put_html(f"<div style='display:flex;align-items:center;'>{avatar(r['name'])}"
+                         f"{html.escape(r['name'])}</div>"),
+                put_text("•••• " + str(r["phone"])[-4:]),
+                put_text(str(r["reg_id"])),
+                put_html(wa_button(whatsapp_link(r["phone"], text))),
+            ])
         put_table(table)
 
 ALLOWED_IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
