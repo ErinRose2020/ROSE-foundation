@@ -1,5 +1,3 @@
-"""F12 participant data: who is registered for an event, and what each role may see."""
-
 STAFF_COLUMNS = [("Name", "name"), ("Phone", "phone"), ("Checked in", "checked_in")]
 ORGANISER_COLUMNS = [("Name", "name"), ("Phone", "phone"), ("Registration number", "reg_id"),
                      ("Checked in", "checked_in"), ("Age group", "age_range"),
@@ -7,7 +5,6 @@ ORGANISER_COLUMNS = [("Name", "name"), ("Phone", "phone"), ("Registration number
 
 
 def event_participants(db, event_id, search=""):
-    """Registered (not cancelled) participants for one event, optionally filtered."""
     sql = """
         SELECT r.Registrations_ID AS reg_id, u.Full_Name AS name, u.Phone_Number AS phone,
                r.Age_Range AS age_range, r.Screened_Before AS screened_before,
@@ -31,12 +28,10 @@ def event_participants(db, event_id, search=""):
 
 
 def columns_for(role):
-    """Organisers and admins see age group and screened before; staff do not."""
     return ORGANISER_COLUMNS if role in ("organiser", "admin") else STAFF_COLUMNS
 
 
 def table_rows(participants, role):
-    """Header row plus one row per participant, with only the columns this role may see."""
     columns = columns_for(role)
     rows = [[header for header, _ in columns]]
     for p in participants:

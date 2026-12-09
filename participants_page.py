@@ -1,4 +1,3 @@
-"""F12 Participants page (Bruk). Uses Erin's role guard and page layout from auth.py."""
 from pywebio.output import put_html, put_text, put_table, put_button, put_scope, use_scope
 from pywebio.pin import put_select, put_input, pin, pin_on_change
 from pywebio.session import local

@@ -1,4 +1,3 @@
-"""F6/F12 walk-ins: register someone on the day, then check her in."""
 from registration import register_participant
 from checkin import check_in
 
@@ -14,8 +13,6 @@ WALK_IN_MESSAGES = {
 
 
 def register_walk_in(db, event_id, name, phone, age_range, screened_before, consent):
-    """Use the same rules as online sign-up, then check the new registration in.
-    Returns a status from WALK_IN_MESSAGES and the registration number (or None)."""
     status, reg_id = register_participant(db, event_id, name, phone, age_range,
                                           screened_before, consent)
     if status != "REGISTERED":
@@ -27,6 +24,5 @@ def register_walk_in(db, event_id, name, phone, age_range, screened_before, cons
 
 
 def walk_in_message(status, reg_id=None):
-    """Text and colour for the check-in page."""
     text, colour = WALK_IN_MESSAGES.get(status, ("Something went wrong. Please try again.", "error"))
     return text.format(reg_id=reg_id), colour
