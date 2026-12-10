@@ -264,7 +264,7 @@ def event_card(row):
 def dashboard_page():
     rows = get_event_summaries()
     with page("Attendance dashboard", "Dashboard"):
-        put_html("<div class='subtle'>Registrations, check-ins and capacity for every event</div>")
+        put_html("<div class='subtle'>Registrations, check-ins and capacity for all events</div>")
         put_html("<div class='stats'>"
                  + stat_card(sum(r["registered"] for r in rows), "Registered")
                  + stat_card(sum(r["checked_in"] for r in rows), "Checked in")
