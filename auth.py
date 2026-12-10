@@ -17,6 +17,7 @@ import html
 from logic import dashboard_figures, validate_event
 from data import get_event_summaries, get_registered_count, add_event, update_event, count_staff, get_event_registrations
 from urllib.parse import quote
+from participants_page import participants_page
 
 
 
@@ -197,7 +198,7 @@ def sidebar(active):
         ("Dashboard", dashboard_page, ["organiser", "admin"]),
         ("Events", events_page, ["organiser", "admin"]),
         ("Check-in", checkin_page, ["organiser", "admin", "staff"]),
-        ("Participants", participants_page, ["organiser", "admin"]),
+        ("Participants", participants_page, ["organiser", "admin", "staff"]),
         ("Analytics", analytics_page, ["organiser", "admin"]),
         ("Messages", messages_page, ["organiser", "admin"]),
         ("Safety information", safety_page, ["organiser", "admin", "staff"]),
@@ -274,13 +275,6 @@ def dashboard_page():
             put_text("No events yet.")
         for row in rows:
             put_html(event_card(row))
-
-
-
-@require_role("organiser", "admin")
-def participants_page():
-    with page("Participants", "Participants"):
-        put_text("Participant data goes here (F12)")
 
 
 EMERGENCY_NUMBERS = [

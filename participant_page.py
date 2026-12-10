@@ -13,6 +13,11 @@ from registration import register_participant
 GREEN ="#5cb85c"
 GREY = "#9aa7a8"
 
+CONSENT_TEXT = ("I agree that the ROSE Foundation can keep my name, phone number, age group "
+                "and screening answer. They are only used to run this screening event and are "
+                "only seen by event organisers and staff. I also agree to be contacted about "
+                "this event by WhatsApp or phone.")
+
 PARTICIPANT_CSS = """
 body { background:#eef3f3; }
 body:not(.app) .container { max-width:860px !important; }
