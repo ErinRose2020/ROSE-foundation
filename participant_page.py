@@ -218,4 +218,4 @@ def participant_main():
     event_list_page()
 
 if __name__ == "__main__":
-    start_server(participant_main, port=8081)
+    start_server(participant_main, port=8082)
