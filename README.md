@@ -2,7 +2,7 @@
 
 An event management web application for the ROSE Foundation, an organisation for cervical cancer screening.
 
-Participants register for a screening event through a simple public page. Staff, organisers and admins sign in to manage events, check people in and track attendance.
+Participants can register for an event and learn more about planned events. Organisers can access participant data and see attendance dashboard for event planning. Organisers and staff can check in participants and take in walk ins.
 
 Built by group RR4 for the KV6014 Computing Group Project (Route B: a functional prototype, with some features shown as mockups).
 
@@ -64,10 +64,10 @@ Participants do not have accounts. They register on the participant app, and the
 
 ## Quick tour
 
-1. Open http://localhost:8081, choose an event and register (the consent box must be ticked). Note the registration number.
-2. Open http://localhost:8080 and sign in as the organiser. The dashboard now shows one more registration.
-3. Go to **Check-in**, search for the registration number and check the person in. The dashboard's checked-in count goes up.
-4. Open **Events** to add or edit an event with a time, description and picture. The change shows on the participant app.
+1. Open http://localhost:8082, choose an event, fill out some details and register (the consent box must be ticked). Note the registration number.
+2. Open http://localhost:8080 and sign in as the organiser. The dashboard now shows one more registration. Dashboard contains information about every event.
+3. Go to **Check-in**, search for the registration number, name or phone number and check the person in. The dashboard's checked-in count goes up.
+4. Open **Events** to add or edit an event with a time, description and picture(jpeg). The change shows on the participant events page.
 5. Open **Messages** to see the WhatsApp links for registered people.
 6. Sign out and sign in as staff to see the shorter menu.
 
